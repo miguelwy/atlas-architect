@@ -1025,3 +1025,49 @@ table.bom tfoot td {
 .k-r::before { background: #3d4f58; border-radius: 2px; }
 .k-a::before { background: #7b61ff; transform: rotate(45deg); border-radius: 1px; }
 .k-s::before { background: #016bf8; }
+
+/* modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 30, 43, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  width: min(760px, 92vw);
+  box-shadow: 0 20px 60px rgba(0, 30, 43, 0.35);
+}
+.modal h3 {
+  margin: 0 0 4px;
+}
+.modal textarea {
+  height: 50vh;
+  font-family: 'Source Code Pro', Consolas, monospace;
+  font-size: 12px;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.brand img {
+  display: block;
+}
+.brand-sep {
+  width: 1px;
+  height: 20px;
+  background: #3d4f58;
+  margin: 0 4px;
+}

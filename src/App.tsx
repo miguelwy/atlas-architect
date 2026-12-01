@@ -5,6 +5,9 @@ import { validate } from './model/validate';
 import { toTerraform } from './model/terraform';
 import { billOfMaterials, toMarkdown } from './model/report';
 import { TEMPLATES } from './model/templates';
+import { normalizeDesign } from './model/normalize';
+import agentPrompt from '../docs/agent-prompt.md?raw';
+import mongodbLogo from './assets/mongodb-logo.png';
 import { newCluster, newProject, newSite, nodeTotals } from './model/defaults';
 import { providerInfo, regionInfo } from './model/catalog';
 import { Diagram, type DiagramHandle } from './components/Diagram';
@@ -31,7 +34,9 @@ export default function App() {
   const { design, update, replace, undo, redo, canUndo, canRedo } = useDesignStore();
   const [selection, setSelection] = useState<Selection>({ kind: 'design' });
   const [tab, setTab] = useState<Tab>('diagram');
-  const [menu, setMenu] = useState<'' | 'templates' | 'export'>('');
+  const [menu, setMenu] = useState<'' | 'templates' | 'export' | 'open'>('');
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
   const diagramRef = useRef<DiagramHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const findings = useMemo(() => validate(design), [design]);
@@ -85,26 +90,34 @@ export default function App() {
     if (kind === 'md') download(`${base}.md`, toMarkdown(design, findings), 'text/markdown');
   };
 
+  const importText = (text: string): boolean => {
+    try {
+      // Tolerate agent output wrapped in prose or ```json fences.
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start < 0 || end <= start) throw new Error('No JSON object found');
+      const { design: d, notes } = normalizeDesign(JSON.parse(text.slice(start, end + 1)));
+      replace(d);
+      setSelection({ kind: 'design' });
+      setTab('diagram');
+      if (notes.length) alert(`Imported with ${notes.length} note(s):\n\n- ${notes.join('\n- ')}\n\nCheck the Design review tab too.`);
+      return true;
+    } catch (e) {
+      alert(`Import failed: ${(e as Error).message}`);
+      return false;
+    }
+  };
+
   const onImport = (file: File) => {
-    file.text().then((t) => {
-      try {
-        const d = JSON.parse(t) as Design;
-        if (d.version !== 1 || !Array.isArray(d.projects)) throw new Error('Not an Atlas Architect design file');
-        replace(d);
-        setSelection({ kind: 'design' });
-      } catch (e) {
-        alert(`Import failed: ${(e as Error).message}`);
-      }
-    });
+    file.text().then(importText);
   };
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <svg width="22" height="22" viewBox="0 0 32 32">
-            <path d="M16 2c3 5 9 9 9 16 0 6-4 10-8 11l-1 1-1-1c-4-1-8-5-8-11 0-7 6-11 9-16z" fill="#00ED64" />
-          </svg>
+          <img src={mongodbLogo} alt="MongoDB" height={20} />
+          <span className="brand-sep" />
           <span>Atlas Architect</span>
         </div>
         <div className="doc-title">
@@ -143,10 +156,46 @@ export default function App() {
               </div>
             )}
           </div>
-          <button className="tb" onClick={() => fileRef.current?.click()}>
-            Open…
-          </button>
-          <input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
+          <div className="menu-wrap" onClick={(e) => e.stopPropagation()}>
+            <button className="tb" onClick={() => setMenu(menu === 'open' ? '' : 'open')}>
+              Open ▾
+            </button>
+            {menu === 'open' && (
+              <div className="menu">
+                <button onClick={() => (setMenu(''), fileRef.current?.click())}>
+                  <b>Open design file…</b>
+                  <span>.json exported from this tool or produced by an agent</span>
+                </button>
+                <button onClick={() => (setMenu(''), setPasteText(''), setPasteOpen(true))}>
+                  <b>Paste JSON from agent…</b>
+                  <span>Paste the agent's answer; fences and extra text are ignored</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setMenu('');
+                    navigator.clipboard.writeText(agentPrompt).then(() => alert('Agent prompt copied. Paste it into your agent and replace <<PASTE CUSTOMER NOTES HERE>> with the customer info.'));
+                  }}
+                >
+                  <b>Copy agent prompt template</b>
+                  <span>Instructions + schema + example for turning customer notes into a design</span>
+                </button>
+                <button onClick={() => (setMenu(''), download('atlas-architect-agent-prompt.md', agentPrompt, 'text/markdown'))}>
+                  <b>Download agent prompt template</b>
+                  <span>Same, as a .md file</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,.txt,.md"
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.[0]) onImport(e.target.files[0]);
+              e.target.value = '';
+            }}
+          />
           <div className="menu-wrap" onClick={(e) => e.stopPropagation()}>
             <button className="tb tb-primary" onClick={() => setMenu(menu === 'export' ? '' : 'export')}>
               Export ▾
@@ -178,6 +227,24 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {pasteOpen && (
+        <div className="modal-backdrop" onClick={() => setPasteOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Paste design JSON</h3>
+            <p className="muted">Paste the agent's output. This replaces the current design (undo still works).</p>
+            <textarea autoFocus value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder='{ "version": 1, "meta": { ... }, "sites": [...], "projects": [...] }' />
+            <div className="modal-actions">
+              <button className="btn" onClick={() => setPasteOpen(false)}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" disabled={!pasteText.trim()} onClick={() => importText(pasteText) && setPasteOpen(false)}>
+                Import
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="main">
         <Navigator design={design} selection={selection} onSelect={setSelection} update={update} />

@@ -2,6 +2,12 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import type { Design, Selection } from '../model/types';
 import { buildLayout, type Edge, type GlyphKind } from './layout';
 import { nodeKindColors, providerInfo } from '../model/catalog';
+// Inlined as data URIs so SVG/PNG exports stay self-contained.
+import leafUri from '../assets/mongodb-leaf.png?inline';
+import logoUri from '../assets/mongodb-logo.png?inline';
+
+const LOGO_RATIO = 1200 / 307; // width / height of mongodb-logo.png
+const LEAF_RATIO = 128 / 274; // width / height of mongodb-leaf.png
 
 export interface DiagramHandle {
   exportSvg: () => string;
@@ -242,11 +248,7 @@ export const Diagram = forwardRef<DiagramHandle, Props>(function Diagram({ desig
             {!empty && (
               <g onClick={click({ kind: 'design' })} style={{ cursor: 'pointer' }}>
                 <rect x={L.header.x} y={L.header.y} width={L.header.w} height={L.header.h} rx={10} fill="#001E2B" />
-                <path
-                  transform={`translate(${L.header.x + 18},${L.header.y + 14}) scale(1.1)`}
-                  d="M16 2c3 5 9 9 9 16 0 6-4 10-8 11l-1 1-1-1c-4-1-8-5-8-11 0-7 6-11 9-16z"
-                  fill="#00ED64"
-                />
+                <image href={leafUri} x={L.header.x + 22} y={L.header.y + 12} height={40} width={40 * LEAF_RATIO} />
                 <text x={L.header.x + 58} y={L.header.y + 28} fill="#fff" fontSize={18} fontWeight={700}>
                   {design.meta.title}
                 </text>
@@ -254,8 +256,9 @@ export const Diagram = forwardRef<DiagramHandle, Props>(function Diagram({ desig
                   {design.meta.customer} · {design.meta.status.replace('_', ' ').toLowerCase()} · Atlas org: {design.org.name}
                   {design.org.federatedAuthSso ? ` · SSO: ${design.org.idp}` : ''}
                 </text>
-                <text x={L.header.x + L.header.w - 18} y={L.header.y + 38} fill="#00ED64" fontSize={12} fontWeight={600} textAnchor="end">
-                  MongoDB Atlas
+                <image href={logoUri} x={L.header.x + L.header.w - 18 - 48 - 22 * LOGO_RATIO} y={L.header.y + 20} height={22} width={22 * LOGO_RATIO} />
+                <text x={L.header.x + L.header.w - 18} y={L.header.y + 38} fill="#fff" fontSize={16} fontWeight={600} textAnchor="end">
+                  Atlas
                 </text>
               </g>
             )}
@@ -309,7 +312,7 @@ export const Diagram = forwardRef<DiagramHandle, Props>(function Diagram({ desig
                     style={{ cursor: 'pointer' }}
                   />
                   <g onClick={click(sel)} style={{ cursor: 'pointer' }}>
-                    <path transform={`translate(${pb.box.x + 8},${pb.box.y + 4}) scale(0.5)`} d="M16 2c3 5 9 9 9 16 0 6-4 10-8 11l-1 1-1-1c-4-1-8-5-8-11 0-7 6-11 9-16z" fill="#00A35C" />
+                    <image href={leafUri} x={pb.box.x + 11} y={pb.box.y + 4} height={15} width={15 * LEAF_RATIO} />
                     <text x={pb.box.x + 26} y={pb.box.y + 16} fontSize={11} fontWeight={700} fill="#00684A">
                       Atlas project · {pb.project.name}
                     </text>

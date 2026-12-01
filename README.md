@@ -12,6 +12,14 @@ npm run build      # static site in dist/ (open dist/index.html or host anywhere
 
 Designs autosave to browser localStorage. Use **Export → Design file (JSON)** to keep or share one, and **Open…** to load it again.
 
+## From customer notes to a design with an AI agent
+
+1. **Open ▾ → Copy agent prompt template** (or use [docs/agent-prompt.md](docs/agent-prompt.md) directly).
+2. Paste it into your agent, replacing `<<PASTE CUSTOMER NOTES HERE>>` with discovery notes, emails or a call transcript.
+3. **Open ▾ → Paste JSON from agent…** (or save the answer as `.json` and use *Open design file…*).
+
+The importer is lenient. It fills missing fields with defaults, accepts cloud-native region codes (`us-east-1`, `eastus2`, `europe-west1`) and provider aliases, and lets connections reference sites by name. Anything it can't resolve is listed after import. The agent writes its assumptions and open questions into the design notes, so they show up in the design doc.
+
 ## What you can model
 
 | Area | Coverage |
